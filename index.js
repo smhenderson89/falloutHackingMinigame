@@ -59,6 +59,37 @@ function printMatchTableColored(words, matchTable) {
   console.table(tableData);
 }
 
+function pickBestFirstGuess(words, matchTable) {
+  const wordLength = words[0].length;
+
+  let bestWord = null;
+  let lowestExpected = Infinity;
+
+  for (let guess of words) {
+    const distribution = {}; // matchCount -> number of words
+
+    for (let candidate of words) {
+      const matches = matchTable[guess][candidate];
+      distribution[matches] = (distribution[matches] || 0) + 1;
+    }
+
+    // Compute expected remaining candidates
+    let expectedRemaining = 0;
+    for (let count of Object.values(distribution)) {
+      const prob = count / words.length;
+      expectedRemaining += prob * count;
+    }
+
+    if (expectedRemaining < lowestExpected) {
+      lowestExpected = expectedRemaining;
+      bestWord = guess;
+    }
+  }
+
+  return { bestWord, expectedRemaining: lowestExpected };
+}
+
+
 // Test words
 const list = [
   "RELEASED",
@@ -74,4 +105,6 @@ const list = [
 ]
 
 const matchTable = buildMatchTable(list);
-printMatchTableColored(list, matchTable);
+const bestGuess = pickBestFirstGuess(list, matchTable);
+
+console.log("Best first guess:", bestGuess.bestWord, "Expected remaining:", bestGuess.expectedRemaining.toFixed(2));
